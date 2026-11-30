@@ -76,14 +76,16 @@ CT3 and the cache-level CT4 tests pass, and on the deployed stack Retry made
 four attempts against a failing dependency where Base made one, and repeated
 reads returned \texttt{X-Cache:
 HIT} (Section~5.5). Both mechanisms ran in all 145 runs of the full
-experiment.\todo{Add here when the two CT4 handler tests (no dependency call on
-a hit, POST never cached) are written and pass.}
+experiment. The two CT4 tests of the request handler, which I wrote on
+November 30, also pass: a cache hit makes no dependency call, and orders are
+never cached (Section~\ref{sec:ct4-handler}).
 
 \textbf{T3 (measurement pipeline and evaluation), completed November 20.} The
 full grid ran in five sessions on November 18 and 19: the 140 runs of the plan
 and five A/A control runs, all valid at the first attempt. The raw k6 records,
 exported Lambda log lines, and manifest of every run are kept locally and in
-the results bucket. The completion criterion is met: \texttt{make reproduce}
+the results bucket, and are attached to the final release of the repository
+(tag \texttt{v1.0-final}). The completion criterion is met: \texttt{make reproduce}
 regenerates every table and figure of the results from these raw files and
 checks the report against them (Section~\ref{sec:reproduced}). On November 30, a fresh
 clone deployed from scratch reproduced one cell of the experiment within its
@@ -925,8 +927,9 @@ attempt, a stop after four attempts, no retry of a client error, the deadline
 and timeout rules for a call that never answers, and the jitter bounds over
 1{,}000 random seeds. CT4 checks a miss before any write, a hit at 59\,s, and a
 miss at 60 and 61\,s. The two remaining parts of CT4 (no dependency call on a
-hit, and \texttt{POST} never cached) belong to the request handler and will be
-tested when the cache is connected to it.
+hit, and \texttt{POST} never cached) belong to the request handler, so they
+could only be written once the cache was connected to it
+(Section~\ref{sec:ct4-handler}).
 
 Until the implementation exists, the nine tests are marked as expected
 failures, but only for \texttt{NotImplementedError}, so a mistake in a test
@@ -1058,8 +1061,18 @@ Cost $C$ & 20 gateway requests, 38 invocations, 1.555\,GB-s, 6.5 read and 8 writ
 \label{tab:ct6}
 \end{table}
 
-\todo{CT4 handler checks (no dependency call on a hit, \texttt{POST} never
-cached), written by me.}
+\subsection{CT4: The Request Handler}\label{sec:ct4-handler}
+The last two parts of CT4 test the cache through the request handler, and I
+wrote them myself on November 30, as the plan left them to me. The first sends the same product
+read twice with the cache on: the first answer is a miss and the second a hit
+with no attempt, the same body, and the same data version, and the fake
+dependency records only one call. The second sends the same order twice with
+the cache on: both answers carry \texttt{X-Cache: OFF}, and both reach the
+dependency as reservations. Both tests pass. To check that they can detect
+wrong code, Claude ran them against four deliberately broken handlers: a hit
+that still calls the dependency, orders cached by their body, a cache that
+loses the data version, and a handler that never stores anything; each was
+caught. All 275 unit tests pass on Python 3.12 and 3.13.
 
 \subsection{T4: Breaker State Transitions}
 The completion criterion of T4 is that the state transitions pass. The tests
@@ -1120,7 +1133,7 @@ on Python 3.12 and 3.13.
 The T5 tests were written before its code, as the midterm plan required for
 delegated work. Claude fixed the behaviour of Section~\ref{sec:t5} in a
 written specification, with the module, function, and header names the code
-would use, and a coding agent wrote the unit tests and the completion test
+would use, and a coding agent, Antigravity, wrote the unit tests and the completion test
 from it on a separate branch. I reviewed the tests line by line, and Claude's
 review asked for five changes, all made before any T5 code was written: a
 60\,s margin in the completion test for a laptop clock running ahead of
@@ -1151,8 +1164,8 @@ hash of that body. The test took 10.4\,s.
 The last check of the midterm plan asks whether someone else could repeat the
 experiment from the repository alone. On November 30, I removed the deployed
 stack, cloned the repository at commit \texttt{1ba0f0e} into a new folder, and
-followed only the README: \texttt{make setup}, the 273 unit tests (all
-passing), \texttt{make deploy}, which created all 24 resources from nothing,
+followed only the README: \texttt{uv venv}, \texttt{uv pip install},
+\texttt{make init}, the 273 unit tests (all passing), \texttt{make deploy}, which created all 24 resources from nothing,
 and \texttt{make seed}. One cell of the full experiment, Retry in C4, was then
 run five times with seed 5360 (\texttt{experiments/reproduce.json}); all five
 runs were valid at the first attempt, and the session took about 22 minutes. A
@@ -2125,6 +2138,11 @@ Nov 21 & T5 also deduplicates in the dependency: the order ID is derived from
   The midterm deduplicated only in the Catalog, which cannot tell whether a
   reservation that timed out was placed, so retrying orders would still risk a
   second order. The flag keeps every measured configuration unchanged. \\
+Nov 30 & The two CT4 handler tests were written after the experiment, not
+  with T2 by November 10. &
+  The handler's cache was already confirmed on the deployed stack
+  (Section~5.5) and by the hit ratio of every run, so no result depends on
+  them; they now protect that behaviour against later changes. \\
 \bottomrule
 \end{tabularx}
 \caption{Changes from the midterm plan.}
@@ -2436,7 +2454,7 @@ follow by topic.
   output~5 table, and \texttt{make reproduce}. I ran every regeneration and
   check and tagged \texttt{v0.3-results}.
   \item Nov 21: Claude wrote the T5 specification as a prompt, from which a
-  coding agent\todo{name the agent used} wrote the T5 tests; I reviewed them
+  coding agent, Antigravity, wrote the T5 tests; I reviewed them
   line by line, and Claude reviewed them and wrote a second prompt with five
   changes, which the agent made. Claude then wrote the T5 code against these
   tests, seven further tests, and the mutation check. I deployed the stack,
@@ -2452,7 +2470,10 @@ follow by topic.
   the fresh-clone check, with their unit tests, and drafted
   Section~\ref{sec:fresh} from the comparison's output. I cloned, deployed,
   and ran the experiment myself and checked the numbers in
-  Table~\ref{tab:fresh} against that output.
+  Table~\ref{tab:fresh} against that output. I wrote the two CT4 handler
+  tests; Claude reviewed them and ran them against four broken handlers.
+  Claude also scanned the Git history for secrets, which I confirmed with
+  gitleaks, and rewrote the README for the final release.
 \end{itemize}
 
 % =====================================================================

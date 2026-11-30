@@ -30,7 +30,7 @@ All tasks of the midterm plan are done.
 | Task | Status |
 |------|--------|
 | T1 Testbed: Catalog API, dependency with fault injector, Terraform | Done, tag `v0.1-testbed` (CT1, CT2, CT5 pass) |
-| T2 Reliability mechanisms: retries and in-function cache | Done except two CT4 handler tests (CT3, CT4 unit tests pass; flags switch configurations live) |
+| T2 Reliability mechanisms: retries and in-function cache | Done: CT3 and CT4 pass, including the two handler tests (a hit makes no dependency call, orders are never cached); flags switch configurations live |
 | T3 Measurement pipeline and evaluation (140 runs) | Done, tag `v0.3-results`: 5 sessions, 145 runs (140 + 5 A/A controls), all valid at the first attempt; `make reproduce` regenerates every table and figure from the raw files and checks the report |
 | T4 Circuit breaker (ambitious) | Done, tag `v0.3-results`: state-transition tests pass; C7 with the breaker in four configurations, 5 repetitions, 20 valid runs (`experiments/breaker.json`, `make h3`) |
 | T5 Request deduplication (optional) | Done: 64 unit tests (57 written test-first on branch `t5-tests`); completion test `make t5` passed on November 21 (1,000 same-key orders from 50 clients gave one order and 999 replays); flag `MECH_IDEMPOTENCY`, off by default |
@@ -77,7 +77,7 @@ Reproducing the results from the raw data needs only Python, not AWS.
 ```
 uv venv
 uv pip install -r requirements-dev.txt
-make test                # 273 unit tests, no AWS needed
+make test                # 275 unit tests, no AWS needed
 make init                # download the pinned Terraform providers
 make deploy              # read the plan, then type yes
 make seed                # load 1,000 products
@@ -125,7 +125,7 @@ overlaps the reported range. Run `make destroy` afterwards.
 | `make deploy` | Create or update all AWS resources |
 | `make destroy` | Delete all AWS resources |
 | `make seed` | Write the 1,000-product catalog (seed 5360) |
-| `make test` | Unit tests (273), no AWS access |
+| `make test` | Unit tests (275), no AWS access |
 | `make test-integration` | Integration tests that need the deployed stack (CT1) |
 | `make ct5` | Fault injector calibration, about 4 minutes (CT5) |
 | `make t5` | Task T5 completion test, about 1 minute: 1,000 `POST /orders` with one `Idempotency-Key` from 50 concurrent clients must give one order, one stock decrement, 200 everywhere with identical bodies, and 999 `Idempotent-Replay: true` |
@@ -151,9 +151,9 @@ overlaps the reported range. Run `make destroy` afterwards.
 
 | Test | Type | What it shows |
 |------|------|---------------|
-| Unit tests (`tests/unit/`, 273) | pytest, offline | Seeder, fault logic, dependency client, Catalog handler, fault switching, plan and orchestrator, metrics, summaries, report checker |
+| Unit tests (`tests/unit/`, 275) | pytest, offline | Seeder, fault logic, dependency client, Catalog handler, fault switching, plan and orchestrator, metrics, summaries, report checker |
 | CT2 (`tests/unit/test_app.py`) | pytest, offline | Invalid product IDs and order bodies are rejected without calling the dependency |
-| CT3, CT4 (`tests/unit/test_reliability.py`) | pytest, offline | Retries: success on the third attempt, at most four attempts, no retry of client errors, deadline respected, every sleep within its jitter bound. Cache: a miss before any put, a hit at 59 s, a miss at 60 s and 61 s (60 s TTL) |
+| CT3, CT4 (`tests/unit/test_reliability.py`, `tests/unit/test_app.py`) | pytest, offline | Retries: success on the third attempt, at most four attempts, no retry of client errors, deadline respected, every sleep within its jitter bound. Cache: a miss before any put, a hit at 59 s, a miss at 60 s and 61 s (60 s TTL); through the handler, a hit makes no dependency call and orders are never cached |
 | T4 breaker (`tests/unit/test_breaker.py`) | pytest, offline | With a fake clock: 5 failures in a row open the breaker, a success resets the count, 15 s cooldown, one half-open probe that closes or reopens it; an open breaker answers 503 with `X-Degraded` or an expired cache entry (`X-Cache: STALE`) without calling the dependency |
 | T5 (`tests/unit/test_t5_*.py`) | pytest, offline | Key validation, claim and replay, conflict (422), busy (409), release after failure, expiry, the dependency's duplicate detection, and the DynamoDB table calls |
 | CT6 (`tests/unit/test_ct6_metrics.py`) | pytest, offline | A hand-built run of 20 requests with one outage: p50/p95/p99, error rate, recovery time and cost equal the values computed by hand |
