@@ -227,14 +227,31 @@ def test_orders_are_never_retried(fake, retry_on):
 
 # ---------------------------------------------------------------- cache (M2)
 
-# TODO (Mathew) CT4, handler part 1: test_ct4_hit_makes_no_dependency_call
-#   with cache_on: first GET 42 -> X-Cache MISS, one call;
-#   second GET 42 -> X-Cache HIT, X-Attempts "0", same body and X-Data-Version,
-#   and still only one call in fake.calls.
+def test_ct4_hit_makes_no_dependency_call(fake, cache_on):
+    """A second GET for product 42 returns the cached response."""
+    event = get_event("42")
+    first_status, first_body, first_headers = call(event)
+    second_status, second_body, second_headers = call(event)
 
-# TODO (Mathew) CT4, handler part 2: test_ct4_orders_are_never_cached
-#   with cache_on: the same POST twice -> two reserve calls in fake.calls,
-#   and X-Cache "OFF" on both responses.
+    assert first_status == second_status == 200
+    assert first_headers["X-Cache"] == "MISS"
+    assert second_headers["X-Cache"] == "HIT"
+    assert second_headers["X-Attempts"] == "0"
+    assert first_body == second_body
+    assert first_headers["X-Data-Version"] == second_headers["X-Data-Version"]
+    assert len(fake.calls) == 1
+
+
+def test_ct4_orders_are_never_cached(fake, cache_on):
+    """Two identical orders each call reserve, even with caching enabled."""
+    event = order_event({"product_id": 42, "quantity": 2})
+    first_status, _, first_headers = call(event)
+    second_status, _, second_headers = call(event)
+
+    assert first_status == second_status == 200
+    assert first_headers["X-Cache"] == second_headers["X-Cache"] == "OFF"
+    assert len(fake.calls) == 2
+    assert all(entry[0] == "reserve" for entry in fake.calls)
 
 
 def test_cache_entry_expires_after_60_seconds(fake, cache_on, clock):
