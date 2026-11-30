@@ -14,7 +14,7 @@ export AWS_PROFILE
 # (1796083200 is 2026-12-01 00:00 UTC).
 export SOURCE_DATE_EPOCH := 1796083200
 
-.PHONY: init plan deploy destroy seed test test-integration ct5 smoke-load data-init data-deploy ec2-run experiment metrics plot summary plan-check results analyze analyze-quick h3 check-report reproduce t5
+.PHONY: init plan deploy destroy seed test test-integration ct5 smoke-load data-init data-deploy ec2-run experiment metrics plot summary plan-check results analyze analyze-quick h3 check-report reproduce t5 reproduce-check
 
 init:
 	$(TF) init
@@ -41,6 +41,12 @@ test-integration:
 # 50 concurrent clients give one order and one stock decrement. Needs the deployed stack.
 t5:
 	$(PY) -m pytest -m integration -v tests/integration/test_t5_dedup.py
+
+# Final reproducibility check (Day 36): compare the fresh runs of
+# experiments/reproduce.json with the reported cell. REF = the full experiment's
+# summary.csv when it is not in this clone's results/.
+reproduce-check:
+	$(PY) analysis/reproduce_check.py $(if $(REF),--reference $(REF))
 
 ct5:
 	$(PY) tests/integration/ct5_fault_calibration.py

@@ -74,8 +74,10 @@ The virtual environment does not need to be activated: the Makefile calls
 | `make deploy` | Create or update all AWS resources |
 | `make destroy` | Delete all AWS resources |
 | `make seed` | Write the 1,000-product catalog (seed 5360) |
-| `make test` | Unit tests (269), no AWS access |
+| `make test` | Unit tests (273), no AWS access |
 | `make test-integration` | Integration tests that need the deployed stack (CT1) |
+| `make experiment PLAN=experiments/reproduce.json` | Final reproducibility check: one cell (C4 Retry) run 5 times from a fresh clone, about 25 minutes |
+| `make reproduce-check REF=<summary.csv>` | Compares those 5 runs with the reported cell; the cell is reproduced if every new range overlaps the reported one |
 | `make t5` | Task T5 completion test, about 1 minute: 1,000 `POST /orders` with one `Idempotency-Key` from 50 concurrent clients must give one order, one stock decrement, 200 everywhere with identical bodies, and 999 `Idempotent-Replay: true` |
 | `make ct5` | Fault injector calibration, about 4 minutes (CT5) |
 | `make smoke-load` | 25-second, 10% k6 run from this computer (checks script and API) |

@@ -1,0 +1,8 @@
+{
+  "name": "reproduce",
+  "description": "Final reproducibility check (midterm Table 6, Day 36): one cell of the full experiment, C4 Retry, run 5 times from a fresh clone and a fresh deployment, then compared with the reported cell by make reproduce-check. About 25 minutes.",
+  "seed": 5360,
+  "configurations": ["Retry"],
+  "conditions": ["C4"],
+  "repetitions": 5
+}
