@@ -85,7 +85,9 @@ and five A/A control runs, all valid at the first attempt. The raw k6 records,
 exported Lambda log lines, and manifest of every run are kept locally and in
 the results bucket. The completion criterion is met: \texttt{make reproduce}
 regenerates every table and figure of the results from these raw files and
-checks the report against them (Section~\ref{sec:reproduced}).
+checks the report against them (Section~\ref{sec:reproduced}). On November 30, a fresh
+clone deployed from scratch reproduced one cell of the experiment within its
+reported ranges (Section~\ref{sec:fresh}).
 
 \textbf{T4 (circuit breaker), completed November 20.} The midterm schedule
 allowed T4 only if the grid finished by November 24, and it finished on
@@ -1144,6 +1146,48 @@ were 200 with bodies of one and the same SHA-256 hash; 999 carried
 fell by exactly one; the orders table held exactly one new order for it, the
 one named in the responses; and the idempotency record was complete with the
 hash of that body. The test took 10.4\,s.
+
+\subsection{Fresh-Clone Reproduction}\label{sec:fresh}
+The last check of the midterm plan asks whether someone else could repeat the
+experiment from the repository alone. On November 30, I removed the deployed
+stack, cloned the repository at commit \texttt{1ba0f0e} into a new folder, and
+followed only the README: \texttt{make setup}, the 273 unit tests (all
+passing), \texttt{make deploy}, which created all 24 resources from nothing,
+and \texttt{make seed}. One cell of the full experiment, Retry in C4, was then
+run five times with seed 5360 (\texttt{experiments/reproduce.json}); all five
+runs were valid at the first attempt, and the session took about 22 minutes. A
+new command, \texttt{make reproduce-check}, compares the new runs with the
+reported cell by the range rule of Section~\ref{sec:method}: for each of seven metrics, the
+range of the five new runs must overlap the range of the five reported ones.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Metric} & \textbf{Fresh clone, Nov 30} & \textbf{Reported, Nov 18--19} \\
+\midrule
+Errors (\%) & 0.92 (0.84--1.11) & 1.03 (0.87--1.13) \\
+Read errors (\%) & 0.000 (0.000--0.025) & 0.025 (0.000--0.037) \\
+p95 (ms) & 149.4 (147.4--155.0) & 145.3 (139.4--159.6) \\
+p99 (ms) & 242.4 (240.2--249.5) & 244.2 (240.9--246.8) \\
+Mean attempts $\bar{a}$ & 1.103 (1.098--1.107) & 1.102 (1.095--1.109) \\
+\$/1{,}000 ($10^{-3}$) & 1.929 (1.924--1.940) & 1.923 (1.916--1.939) \\
+SLO-compliant minutes (\%) & 33 (33--100) & 33 (0--67) \\
+\bottomrule
+\end{tabular}
+\caption{Retry in C4, median and range of five runs, from a fresh clone and
+deployment compared with the cell reported in Table~\ref{tab:effects}.}
+\label{tab:fresh}
+\end{table}
+
+All seven ranges overlap (Table~\ref{tab:fresh}), so the cell is reproduced.
+The medians are also close: the error rate differs by 0.11 points, the p95 by
+4.1\,ms, and the cost by $0.006 \times 10^{-3}$\,\$ per 1{,}000 requests. The
+widest difference is in SLO compliance, where the best new run met the SLO in
+all three minutes while no reported run did; with C4's error rate close to the
+1\% limit, a single minute can fall on either side of it, which is why the SLO
+matrix is read beside the error rate.
 
 % =====================================================================
 \section{Results}
@@ -2404,6 +2448,11 @@ follow by topic.
   corrected. Claude also grouped the lessons by topic and added those of the
   last week. I reviewed each section, ran \texttt{make check-report} on the
   result, and committed it.
+  \item Nov 30: Claude wrote the experiment plan and the comparison script for
+  the fresh-clone check, with their unit tests, and drafted
+  Section~\ref{sec:fresh} from the comparison's output. I cloned, deployed,
+  and ran the experiment myself and checked the numbers in
+  Table~\ref{tab:fresh} against that output.
 \end{itemize}
 
 % =====================================================================
